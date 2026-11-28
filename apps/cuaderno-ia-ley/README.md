@@ -46,11 +46,11 @@ METODOLOGIA.md    El método del vídeo y cómo lo aplica cada parte de la app.
 | `meta/radar` | Revisión mensual o puntual | `ultimaRevision, proxima, resumen, agenda[{f, t, por, revision}]` |
 | `meta/settings` | La app | `hora, ancla, puerta, minutos, umbral, examenes, diaLibre` |
 | `ruta/{b0…b9}` | Claude (a mano, con Hugo) | Bloques: `orden, titulo, objetivo, semanas, conceptos[{id, t, q, claves, art, normas, area}]` |
-| `mapa/{concepto}` | La app | Estado de cada concepto: `estado (visto/repasar/dominado), sesiones, nota, hueco, apuntes, via` |
-| `bloques/{b0…b9}` | La app | `estado (superado), examen en curso, examenes[{d, nota, fb, repasar}]` |
+| `mapa/{concepto}` | La app | Estado de cada concepto: `estado (visto/repasar/dominado), sesiones, nota, hueco, apuntes, via, repasoExamen` |
+| `bloques/{b0…b9}` | La app | `estado (superado), examen en curso, examenes[{d, ex, ans, fb, nota, conf, repasar, ficha, fichaJson, fichaAplicada}]`. Tras cada examen se crea la **ficha de repaso** (lo que faltó y la corrección); si se guarda solo `fichaJson`, la app la aplica al abrirse. |
 | `questions/{id}` | La app | Tu cuaderno: `texto, area, normas, estado (activa/pendiente/respondida), sesiones, checks[]` |
 | `sessions/{id}` | La app | Cada sesión: `tipo` (ruta/pregunta/novedad), `cid`/`qid`/`nid`, predicción, ficha (`plan`), reconstrucción, caso, nota, nota predicha (`conf`), explicación, gancho y `apuntes` |
-| `hooks/{id}` | La app | Ganchos con repaso espaciado: `texto, pista, area, due, ivl, reps[]` |
+| `hooks/{id}` | La app | Ganchos con repaso espaciado: `texto, pista, area, due, ivl, reps[]`. Los de `origen: "examen"` son las preguntas falladas en un examen de bloque. |
 | `days/{fecha}` | La app | `puerta, sesion, min, domingo…` |
 
 Áreas de proceso: `personas, clientes, marketing, decisiones, contenido, datos, proveedores, agentes, ciber, producto, gobernanza`.

@@ -61,3 +61,8 @@ Las dos primeras sesiones mostraron el patrón: reconstrucción 1/10 y 2/10 y ca
 
 - **Reconstrucción por reglas clave.** Antes la corrección comparaba la reconstrucción con la ficha entera, y eso pedía repetir ejemplos y detalles imposibles de retener. Ahora cada ficha marca sus 3-5 reglas clave («lo esencial»), y la reconstrucción se evalúa solo contra ellas. Cada regla cuenta como ✓ (idea correcta con su norma, y el artículo si la regla gira en torno a uno), ~ (incompleta) o ✗ (falta o está mal). El resultado es RECUPERADO = 10 × (✓ + 0,5 × ~) / número de reglas. Los ejemplos y la redacción literal no cuentan, pero los errores de concepto se señalan siempre. La exigencia se mantiene: lo que se evalúa es lo esencial y la precisión normativa.
 - **Radar mensual y por eventos.** El radar se revisa el día 1 de cada mes y al día siguiente de cada acto importante previsto. La agenda de actos aparece en la pestaña Radar.
+
+## Ajustes del 28-11-2026
+
+- **Ficha de repaso tras cada examen de bloque.** Recoge solo lo que faltó o estuvo mal, con la respuesta correcta y su norma, y unas reglas para memorizar. Lo fallado queda en cada concepto del Mapa y la siguiente sesión de repaso lo ataca primero. Cada fallo vuelve a la puerta como pregunta para responder de memoria, con repaso espaciado (es el «reconstrúyelo de memoria» aplicado a los errores).
+- **Exámenes en Progreso.** Todos los intentos con su nota y la nota que habías predicho, que también cuentan en la calibración, y su ficha y corrección.
