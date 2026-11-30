@@ -66,3 +66,9 @@ Las dos primeras sesiones mostraron el patrón: reconstrucción 1/10 y 2/10 y ca
 
 - **Ficha de repaso tras cada examen de bloque.** Recoge solo lo que faltó o estuvo mal, con la respuesta correcta y su norma, y unas reglas para memorizar. Lo fallado queda en cada concepto del Mapa y la siguiente sesión de repaso lo ataca primero. Cada fallo vuelve a la puerta como pregunta para responder de memoria, con repaso espaciado (es el «reconstrúyelo de memoria» aplicado a los errores).
 - **Exámenes en Progreso.** Todos los intentos con su nota y la nota que habías predicho, que también cuentan en la calibración, y su ficha y corrección.
+
+## Ajustes del 30-11-2026
+
+- **Gancho revisado por Claude.** Un gancho vago («no todo vale con los datos») no sirve para el repaso: en la puerta no hay con qué comparar lo que recuerdas. Ahora, al cerrar la sesión, Claude revisa el gancho con cuatro criterios: responde a la pregunta de la puerta y se entiende sin la ficha, es correcto, dice la regla con su norma (y el artículo si gira en torno a uno) y es comprobable. Después da una valoración y propone su versión, de 45 palabras como máximo. Puedes reescribir el tuyo antes de terminar.
+- **Dos versiones en la puerta.** Al comparar ves tu gancho (cómo lo pensaste) y la versión de Claude (la completa, con la norma), y te puntúas contra esta. Es el método de Franklin: reconstruir y comparar con un original fiable. Los ganchos anteriores al cambio ya tienen la versión de Claude. Si alguno no la tuviera, en la puerta aparece un botón para pedirla.
+

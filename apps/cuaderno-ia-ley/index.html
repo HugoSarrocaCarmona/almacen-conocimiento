@@ -114,6 +114,8 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:1.9rem;line-hei
 .chk.on svg{opacity:1;animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
 @keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .reveal{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-left:3px solid var(--accent)}
+.reveal.alt{background:color-mix(in srgb,var(--deep) 12%,var(--surface));border-left-color:var(--deep)}
+.reveal+.reveal{margin-top:8px}
 
 /* Sesión */
 .runHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -440,8 +442,8 @@ function radarCtx(prefer){
 }
 function novCtx(){var n=novList().slice(0,5);return n.length?n.map(function(x){return '- '+x.fecha+': '+x.titulo+'. '+(x.resumen||'')}).join('\n'):'(sin novedades registradas)'}
 function hooksCtx(area){
-  var seen={},hs=hookList().filter(function(h){return h.origen!=='examen'}).sort(function(a,b){return (a.area===area?0:1)-(b.area===area?0:1)||(b.createdAt||0)-(a.createdAt||0)}).filter(function(h){if(seen[h.texto])return false;seen[h.texto]=1;return true}).slice(0,6);
-  return hs.length?hs.map(function(h){return '- '+h.texto}).join('\n'):'(todavía ninguno: es su primera semana; las primeras sesiones cuestan más, es normal)';
+  var seen={},hs=hookList().filter(function(h){return h.origen!=='examen'}).sort(function(a,b){return (a.area===area?0:1)-(b.area===area?0:1)||(b.createdAt||0)-(a.createdAt||0)}).filter(function(h){var k=h.modelo||h.texto;if(seen[k])return false;seen[k]=1;return true}).slice(0,6);
+  return hs.length?hs.map(function(h){return '- '+(h.modelo||h.texto)}).join('\n'):'(todavía ninguno: es su primera semana; las primeras sesiones cuestan más, es normal)';
 }
 function prevCtx(x){var ss=doneSessions().filter(function(s){return s.plan&&((x.qid&&s.qid===x.qid)||(x.cid&&s.cid===x.cid)||(x.nid&&s.nid===x.nid))}).slice(0,5);return ss.length?ss.map(function(s){return '- '+s.plan.subpregunta}).join('\n'):'(ninguna)'}
 function sessNormas(s){var q=S.questions[s.qid];if(q)return arr(q.normas);var ci=s.cid&&cIndex()[s.cid];if(ci)return arr(ci.c.normas);var n=s.nid&&S.novedades[s.nid];if(n)return arr(n.normas);return []}
@@ -533,8 +535,24 @@ function apuntesOf(s){
   if(h)out+='\n\n**Mi error a evitar:** '+h;
   if(s.score!=null)out+='\n\n**Nota del caso:** '+fmtNum(s.score,1)+'/10';
   if(s.hook)out+='\n\n**Mi gancho:** '+s.hook;
+  if(s.hookRev&&s.hookRev.modelo)out+='\n\n**Gancho de Claude:** '+s.hookRev.modelo;
   return out;
 }
+/* Revisión del gancho: Claude valora el tuyo y propone su versión; en la puerta salen las dos. */
+function hookRevPrompt(s,txt){
+  var p=s.plan||{},h=huecoOf(s.rebuildFb);
+  return ['Hoy es '+fmtLong(S.today)+' ('+S.today+').',PROFILE,'Estado regulatorio verificado (úsalo para fechas y vigencia):\n'+radarCtx(sessNormas(s)),RULES,
+    'REVISIÓN DEL GANCHO. Al cerrar cada sesión, Hugo resume lo esencial en una frase: su gancho. El gancho vuelve a la puerta con repaso espaciado (1, 3, 7 y 16 días…): se le muestra la pregunta de abajo, responde de memoria y compara su respuesta con el gancho para decidir si lo tenía. Por eso un buen gancho: a) responde a esa pregunta y se entiende solo, sin la ficha, dentro de un mes; b) es jurídicamente correcto; c) dice la regla con su norma, y el artículo si la regla gira en torno a uno; d) es comprobable: concreto, sin vaguedades como «hay que cuidar los datos».',
+    'Pregunta que verá en la puerta: «'+(p.subpregunta||s.qtext)+'»',
+    arr(p.claves).length?'Reglas clave de la sesión:\n'+arr(p.claves).map(function(c){return '- '+c}).join('\n'):'',
+    h?'Su hueco en la reconstrucción: '+h:'',
+    'Gancho de Hugo:\n"""\n'+txt+'\n"""',
+    'Responde SOLO con un objeto JSON: {"ok":true,"valoracion":"…","modelo":"…"}\n'
+    +'- ok: true solo si su gancho ya cumple a, b, c y d.\n'
+    +'- valoracion: 1-2 frases concretas: qué le falta, qué sobra o qué está mal, con la regla correcta. Si ok es true, por qué funciona.\n'
+    +'- modelo: tu versión del gancho: 1-2 frases y 45 palabras como máximo, que respondan a la pregunta de la puerta con la regla, su norma y su artículo. Parte de su idea y de sus palabras cuando estén bien. No resumas toda la ficha: solo lo que contesta la pregunta.'].filter(Boolean).join('\n\n');
+}
+function sanitizeRev(r,txt){if(!r||typeof r!=='object'||!str(r.modelo))return null;return {ok:r.ok===true,valoracion:str(r.valoracion,600),modelo:str(r.modelo,400),de:str(txt,300),at:Date.now()}}
 function cList(b){return b.conceptos.map(function(c){return '- '+c.id+': '+c.t+' — '+(c.claves||'')}).join('\n')}
 function examPrompt(b){
   var qs=list('questions').filter(function(q){var bl=qBloques(q);return q.texto&&q.estado!=='respondida'&&bl.length&&bl[bl.length-1]===b.id}).map(function(q){return q.texto});
@@ -695,9 +713,10 @@ function finishSession(id){
   if(s.done){S.run=null;renderNow();return}
   var hook=fieldVal('hook-'+id);
   if(!hook){toast('Escribe tu gancho: la idea de hoy en una frase.');return}
-  var now=Date.now(),hid=newId('g');
+  var now=Date.now(),hid=newId('g'),rv=s.hookRev;
   if(!list('hooks').some(function(h){return h.sid===id})){
     S.hooks[hid]={id:hid,sid:id,texto:str(hook,300),pista:(s.plan&&s.plan.subpregunta)||s.qtext,qid:s.qid,area:s.area,fecha:S.today,due:shift(S.today,1),ivl:0,reps:[],createdAt:now,updatedAt:now};
+    if(rv){S.hooks[hid].modelo=rv.modelo;if(rv.de===str(hook,300))S.hooks[hid].revision=rv.valoracion}
     save('hooks',hid);
   }
   setDraft('hook-'+id,'');
@@ -715,6 +734,34 @@ function finishSession(id){
   }
   S.run=null;renderNow();window.scrollTo(0,0);
   toast(msg);
+}
+
+async function doHookRev(id){
+  if(!canW())return;
+  var s=S.sessions[id];if(!okSession(s)||s.done)return;
+  var v=str(fieldVal('hook-'+id),300);
+  if(!v){toast('Escribe primero tu gancho: Claude lo revisa y te propone el suyo.');return}
+  put('sessions',id,{hookTry:v});setDraft('hook-'+id,'');
+  var r=await ask(id+':hook',hookRevPrompt(S.sessions[id],v),true),rv=sanitizeRev(r,v);
+  if(rv)put('sessions',id,{hookRev:rv});else if(r)toast('La revisión llegó incompleta. Pulsa «Revisar mi gancho» otra vez.');
+  renderNow();
+}
+function refreshApuntes(sid){
+  var s=S.sessions[sid];if(!s||!s.done)return;
+  var old=s.apuntes,ap=apuntesOf(s);if(!ap||ap===old)return;
+  put('sessions',sid,{apuntes:ap});
+  var m=s.cid&&S.mapa[s.cid];if(m&&(!m.apuntes||m.apuntes===old))setMapa(s.cid,{apuntes:ap});
+}
+async function genHookModel(hid){
+  if(!canW())return;
+  var h=S.hooks[hid],s=h&&S.sessions[h.sid];
+  if(!okHook(h)||!s||!s.plan){toast('No encuentro la sesión de este gancho.');return}
+  var r=await ask('gm:'+hid,hookRevPrompt(Object.assign({},s,{plan:Object.assign({},s.plan,{subpregunta:h.pista})}),h.texto),true),rv=sanitizeRev(r,h.texto);
+  if(rv){
+    put('hooks',hid,{modelo:rv.modelo,revision:rv.valoracion});
+    if(!s.hookRev){put('sessions',h.sid,{hookRev:rv});refreshApuntes(h.sid)}
+  }else if(r)toast('La versión llegó incompleta. Pulsa otra vez.');
+  renderNow();
 }
 
 /* ---------- ficha de repaso del examen ---------- */
@@ -934,8 +981,15 @@ function gateHtml(){
   if(h){
     var rev=S.gateReveal===h.id;
     var body='<p class="task">Sin mirar nada: <b>'+esc(h.pista)+'</b></p>'+ta('gate-ans','Tu respuesta de memoria',3);
-    if(!rev)body+='<div class="actions"><button type="button" class="btn" data-act="gate-reveal" data-id="'+h.id+'">Comparar con mi gancho</button></div>';
-    else body+='<p class="reveal"><span class="kicker">'+(h.origen==='examen'?'Corrección del examen':'Tu gancho del '+esc(fmtShort(h.fecha)))+'</span><br>'+esc(h.texto)+'</p><p class="muted small">¿Lo tenías?</p><div class="actions"><button type="button" class="btn" data-act="gate-rate" data-id="'+h.id+'" data-v="si">Lo tenía</button><button type="button" class="btn ghost" data-act="gate-rate" data-id="'+h.id+'" data-v="medio">A medias</button><button type="button" class="btn ghost" data-act="gate-rate" data-id="'+h.id+'" data-v="no">No lo tenía</button></div>';
+    if(!rev)body+='<div class="actions"><button type="button" class="btn" data-act="gate-reveal" data-id="'+h.id+'">'+(h.modelo?'Comparar con los dos ganchos':'Comparar con mi gancho')+'</button></div>';
+    else{
+      body+='<p class="reveal"><span class="kicker">'+(h.origen==='examen'?'Corrección del examen':'Tu gancho del '+esc(fmtShort(h.fecha)))+'</span><br>'+esc(h.texto)+'</p>';
+      var canM=!h.modelo&&h.origen!=='examen'&&S.sessions[h.sid]&&S.sessions[h.sid].plan&&S.ai!=='off';
+      if(h.modelo)body+='<p class="reveal alt"><span class="kicker">Versión de Claude</span><br>'+esc(h.modelo)+'</p>';
+      else if(S.busy==='gm:'+h.id)body+='<article class="msg ai live" aria-live="polite"><p class="thinking">Claude está escribiendo su versión…</p></article>';
+      else if(canM)body+='<div class="actions"><button type="button" class="btn ghost" data-act="gate-model" data-id="'+h.id+'">Ver también la versión de Claude</button></div>';
+      body+='<p class="muted small">'+(h.modelo?'¿Lo tenías? Mide tu respuesta con la versión de Claude, que es la completa; la tuya te recuerda cómo lo pensaste.':'¿Lo tenías?')+'</p><div class="actions"><button type="button" class="btn" data-act="gate-rate" data-id="'+h.id+'" data-v="si">Lo tenía</button><button type="button" class="btn ghost" data-act="gate-rate" data-id="'+h.id+'" data-v="medio">A medias</button><button type="button" class="btn ghost" data-act="gate-rate" data-id="'+h.id+'" data-v="no">No lo tenía</button></div>';
+    }
     return '<section class="card focus">'+head+'Recupera un gancho</h3></div></div>'+body+'</section>';
   }
   var nc=nextConcept(curBlock());
@@ -1131,9 +1185,19 @@ function stepBody(s,k){
     if(s.teachFb)rows.push(['Explicación',s.ready?'Lista':'Por revisar']);
     var sum=rows.length?'<ul class="sumList">'+rows.map(function(r){return '<li><span>'+esc(r[0])+'</span><span class="mono">'+esc(r[1])+'</span></li>'}).join('')+'</ul>':'';
     var ap=apuntesOf(s);if(ap)sum+='<p class="kicker">Tus apuntes de hoy</p><div class="apuntes prose">'+md(ap)+'</div><p class="muted small">Se guardan solos junto con tu gancho: no hace falta tomarlos a mano. Los tienes en el Mapa y en el Historial para copiarlos.</p>';
-    return sum+'<label class="field" for="hook-'+s.id+'"><span>Tu gancho de hoy: la idea en una frase, con tus palabras</span><input type="text" id="hook-'+s.id+'" data-draft maxlength="300" autocomplete="off" value="'+esc(getDraft('hook-'+s.id))+'"></label><p class="muted small">Volverá a la puerta mañana y, si la recuerdas, a los 3, 7 y 16 días.</p><div class="actions"><button type="button" class="btn" data-act="finish" data-id="'+s.id+'">Terminar sesión</button></div>';
+    return sum+hookStep(s);
   }
   return '';
+}
+function hookStep(s){
+  var busy=S.busy===s.id+':hook',rv=s.hookRev,val=busy?(s.hookTry||''):(getDraft('hook-'+s.id)||s.hookTry||'');
+  var h='<p class="kicker">Tu gancho</p><p class="muted small">Una o dos frases que respondan a «'+esc((s.plan&&s.plan.subpregunta)||s.qtext)+'», con la regla y su norma. Es lo que verás en la puerta mañana y, si lo recuerdas, a los 3, 7 y 16 días.</p>';
+  if(rv&&!busy)h+='<article class="msg ai"><p class="grade">'+(rv.ok?pill('Tu gancho funciona','ok'):pill('Mejorable','warn'))+'</p>'+(rv.valoracion?'<p>'+esc(rv.valoracion)+'</p>':'')+'</article><p class="reveal alt"><span class="kicker">Versión de Claude</span><br>'+esc(rv.modelo)+'</p>';
+  h+='<label class="field" for="hook-'+s.id+'"><span>'+(rv&&!busy?'Tu versión: déjala así o reescríbela con lo que te sirva de la de Claude':'Tu gancho de hoy, con tus palabras')+'</span><input type="text" id="hook-'+s.id+'" data-draft maxlength="300" autocomplete="off" value="'+esc(val)+'"'+(busy?' readonly':'')+'></label>';
+  if(busy)return h+'<article class="msg ai live" aria-live="polite"><p class="thinking">Claude está revisando tu gancho…</p></article><div class="actions"><button type="button" class="btn ghost" data-act="stop">Parar</button></div>';
+  if(rv)return h+'<p class="muted small">En la puerta verás las dos versiones: la tuya y la de Claude.</p><div class="actions"><button type="button" class="btn" data-act="finish" data-id="'+s.id+'">Terminar sesión</button><button type="button" class="btn ghost" data-act="hook-rev" data-id="'+s.id+'">Revisar otra vez</button></div>';
+  if(S.ai==='off')return h+'<div class="actions"><button type="button" class="btn" data-act="finish" data-id="'+s.id+'">Terminar sesión</button></div>';
+  return h+'<div class="actions"><button type="button" class="btn" data-act="hook-rev" data-id="'+s.id+'">Revisar mi gancho</button><button type="button" class="link" data-act="finish" data-id="'+s.id+'">Terminar sin revisión</button></div>';
 }
 function runHtml(s){
   var k=s.steps[s.step];
@@ -1327,7 +1391,7 @@ function histItem(s){
     if(s.rebuildFb)h+='<h4>Reconstrucción</h4><article class="msg ai">'+md(clean(s.rebuildFb))+'</article>';
     if(s.caseFb)h+='<h4>Caso</h4><article class="msg me">'+paras(s.caseAns)+'</article><article class="msg ai">'+md(clean(s.caseFb))+'</article>';
     if(s.teach)h+='<h4>Lo que explicaste</h4>'+paras(s.teach);
-    if(s.hook)h+='<h4>Gancho</h4><p class="reveal">'+esc(s.hook)+'</p>';
+    if(s.hook)h+='<h4>Gancho</h4><p class="reveal"><span class="kicker">Tuyo</span><br>'+esc(s.hook)+'</p>'+(s.hookRev&&s.hookRev.modelo?'<p class="reveal alt"><span class="kicker">Versión de Claude</span><br>'+esc(s.hookRev.modelo)+'</p>':'');
     h+='</div>';
   }
   return h+'</li>';
@@ -1386,6 +1450,8 @@ document.addEventListener('click',function(e){
   else if(a==='next')nextStep(id);
   else if(a==='fb')doFeedback(id,b.dataset.k);
   else if(a==='finish')finishSession(id);
+  else if(a==='hook-rev')doHookRev(id);
+  else if(a==='gate-model')genHookModel(id);
   else if(a==='stop'){if(S.ctl)S.ctl.abort()}
   else if(a==='copy-plan'){var s0=S.sessions[id];copyText(planPrompt(Object.assign({},s0,{pred:fieldVal('pred-'+id)})).replace('Responde SOLO con un objeto JSON con esta forma:','Escribe la sesión con estos apartados:'),'plan')}
   else if(a==='copy-teach'){var s1=S.sessions[id];if(s1&&s1.teach)copyText(s1.teach,'teach')}

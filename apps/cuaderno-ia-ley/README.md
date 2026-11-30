@@ -23,7 +23,9 @@ El día libre (sábado por defecto) propone pregunta o actualidad. El modo exám
 | 30 min | + Texto oficial (después de reconstruir) |
 | 45 min | + Detector de humo (después de comprobar) |
 
-Antes de la sesión está la **puerta de 2 minutos**: recuperar de memoria un gancho que toca repasar o, si todavía no hay, escribir lo que ya sabes de una pregunta. Los domingos se añade la **prueba del domingo**.
+Al cerrar, **Claude revisa tu gancho** y propone su versión; puedes reescribir el tuyo antes de terminar.
+
+Antes de la sesión está la **puerta de 2 minutos**: recuperar de memoria un gancho que toca repasar y compararlo con tu versión y la de Claude o, si todavía no hay, escribir lo que ya sabes de una pregunta. Los domingos se añade la **prueba del domingo**.
 
 Claude actúa dentro de la página con la capacidad `sample` y usa tu cuenta de Claude. Recibe en cada llamada tu pregunta, tus ganchos y el **estado regulatorio verificado** del radar, y tiene instrucciones de no afirmar fechas ni vigencias que no estén ahí.
 
@@ -49,8 +51,8 @@ METODOLOGIA.md    El método del vídeo y cómo lo aplica cada parte de la app.
 | `mapa/{concepto}` | La app | Estado de cada concepto: `estado (visto/repasar/dominado), sesiones, nota, hueco, apuntes, via, repasoExamen` |
 | `bloques/{b0…b9}` | La app | `estado (superado), examen en curso, examenes[{d, ex, ans, fb, nota, conf, repasar, ficha, fichaJson, fichaAplicada}]`. Tras cada examen se crea la **ficha de repaso** (lo que faltó y la corrección); si se guarda solo `fichaJson`, la app la aplica al abrirse. |
 | `questions/{id}` | La app | Tu cuaderno: `texto, area, normas, estado (activa/pendiente/respondida), sesiones, checks[]` |
-| `sessions/{id}` | La app | Cada sesión: `tipo` (ruta/pregunta/novedad), `cid`/`qid`/`nid`, predicción, ficha (`plan`), reconstrucción, caso, nota, nota predicha (`conf`), explicación, gancho y `apuntes` |
-| `hooks/{id}` | La app | Ganchos con repaso espaciado: `texto, pista, area, due, ivl, reps[]`. Los de `origen: "examen"` son las preguntas falladas en un examen de bloque. |
+| `sessions/{id}` | La app | Cada sesión: `tipo` (ruta/pregunta/novedad), `cid`/`qid`/`nid`, predicción, ficha (`plan`), reconstrucción, caso, nota, nota predicha (`conf`), explicación, gancho, revisión del gancho (`hookRev{ok, valoracion, modelo}`) y `apuntes` |
+| `hooks/{id}` | La app | Ganchos con repaso espaciado: `texto` (el tuyo), `modelo` (la versión de Claude), `revision` (su valoración), `pista, area, due, ivl, reps[]`. En la puerta salen las dos versiones. Los de `origen: "examen"` son las preguntas falladas en un examen de bloque. |
 | `days/{fecha}` | La app | `puerta, sesion, min, domingo…` |
 
 Áreas de proceso: `personas, clientes, marketing, decisiones, contenido, datos, proveedores, agentes, ciber, producto, gobernanza`.
